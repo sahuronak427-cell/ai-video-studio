@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Video Studio — Text se Video banao</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c28;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.15);
+    --accent: #7c5cfc;
+    --accent2: #a78bfa;
+    --accent-glow: rgba(124,92,252,0.18);
+    --text: #f0eeff;
+    --muted: #9490b0;
+    --success: #34d399;
+    --warn: #fbbf24;
+    --danger: #f87171;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+  }
+
+  .logo {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  header h1 { font-size: 18px; font-weight: 600; }
+  header span { font-size: 13px; color: var(--muted); }
+
+  .badge {
+    margin-left: auto;
+    background: rgba(124,92,252,0.15);
+    color: var(--accent2);
+    border: 1px solid rgba(124,92,252,0.3);
+    border-radius: 20px;
+    padding: 3px 12px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem;
+  }
+
+  .hero {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  .hero h2 {
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    font-weight: 700;
+    background: linear-gradient(135deg, #f0eeff 0%, var(--accent2) 60%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.25;
+    margin-bottom: 0.75rem;
+  }
+
+  .hero p {
+    color: var(--muted);
+    font-size: 15px;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  .input-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .input-card label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.6rem;
+  }
+
+  textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 15px;
+    font-family: inherit;
+    padding: 0.9rem 1rem;
+    resize: none;
+    outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.6;
+  }
+
+  textarea:focus { border-color: var(--accent); }
+  textarea::placeholder { color: var(--muted); }
+
+  .options-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    margin-top: 1rem;
+  }
+
+  @media (max-width: 600px) { .options-row { grid-template-columns: 1fr; } }
+
+  .opt-group label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 5px; }
+
+  select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 14px;
+    padding: 8px 10px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  select:focus { border-color: var(--accent); }
+
+  .btn-main {
+    width: 100%;
+    margin-top: 1.2rem;
+    padding: 14px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .btn-main:hover { opacity: 0.88; }
+  .btn-main:active { transform: scale(0.98); }
+  .btn-main:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .progress-section {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .progress-section.visible { display: block; }
+
+  .steps-list { list-style: none; }
+
+  .step-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+
+  .step-item:last-child { border-bottom: none; }
+
+  .step-icon {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    transition: all 0.3s;
+  }
+
+  .step-icon.done { background: rgba(52,211,153,0.15); border-color: var(--success); color: var(--success); }
+  .step-icon.active { background: var(--accent-glow); border-color: var(--accent); animation: pulse 1.5s infinite; }
+  .step-icon.pending { color: var(--muted); }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+  .step-text { flex: 1; }
+  .step-title { font-weight: 500; color: var(--text); }
+  .step-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .step-desc.streaming { color: var(--accent2); font-style: italic; }
+
+  .result-section {
+    display: none;
+    gap: 1.5rem;
+  }
+
+  .result-section.visible { display: grid; }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .result-card-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .result-card-header h3 { font-size: 14px; font-weight: 500; }
+
+  .copy-btn {
+    background: none;
+    border: 1px solid var(--border2);
+    color: var(--muted);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent2); }
+
+  .result-body {
+    padding: 1.25rem;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text);
+    white-space: pre-wrap;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+
+  .scene-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+    padding: 1.25rem;
+  }
+
+  .scene-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.9rem;
+    font-size: 13px;
+  }
+
+  .scene-num {
+    font-size: 11px;
+    color: var(--accent2);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 5px;
+  }
+
+  .scene-desc { color: var(--muted); line-height: 1.5; }
+  .scene-dur {
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--accent);
+    background: var(--accent-glow);
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+
+  .voice-block {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 1.25rem;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .voice-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
+
+  .music-tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 1.25rem; }
+
+  .music-tag {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .music-tag.featured { border-color: var(--accent); color: var(--accent2); background: var(--accent-glow); }
+
+  .download-section {
+    display: none;
+    background: var(--surface);
+    border: 1px solid rgba(52,211,153,0.2);
+    border-radius: 14px;
+    padding: 1.5rem;
+    text-align: center;
+    margin-top: 0.5rem;
+  }
+
+  .download-section.visible { display: block; }
+  .download-section h3 { font-size: 16px; margin-bottom: 0.5rem; }
+  .download-section p { color: var(--muted); font-size: 13px; margin-bottom: 1.2rem; }
+
+  .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+  .btn-outline {
+    padding: 10px 20px;
+    border: 1px solid var(--border2);
+    background: none;
+    color: var(--text);
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 7px;
+  }
+
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent2); }
+
+  .btn-success {
+    padding: 10px 24px;
+    background: rgba(52,211,153,0.12);
+    border: 1px solid rgba(52,211,153,0.35);
+    color: var(--success);
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 7px;
+  }
+
+  .btn-success:hover { background: rgba(52,211,153,0.2); }
+
+  .error-box {
+    display: none;
+    background: rgba(248,113,113,0.08);
+    border: 1px solid rgba(248,113,113,0.25);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    color: var(--danger);
+    font-size: 14px;
+    margin-bottom: 1rem;
+  }
+
+  .error-box.visible { display: block; }
+
+  .sample-prompts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 0.9rem;
+  }
+
+  .sample-chip {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 5px 13px;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .sample-chip:hover { border-color: var(--accent); color: var(--accent2); }
+
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: var(--surface2); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 5px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🎬</div>
+  <div>
+    <h1>AI Video Studio</h1>
+    <span>Text se Video banao — bilkul free</span>
+  </div>
+  <span class="badge">Beta</span>
+</header>
+
+<main>
+  <div class="hero">
+    <h2>Apna idea likhो,<br>video ready ho jaega</h2>
+    <p>AI script likhega, scenes banayega, voice aur music suggest karega — sab ek jagah</p>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="input-card">
+    <label>Apna video idea likhो</label>
+    <textarea id="promptInput" rows="4" placeholder="Jaise: 'Yoga ke 5 fayde batao, beginners ke liye, Hindi mein, motivational style mein'"></textarea>
+
+    <div class="sample-prompts">
+      <span class="sample-chip" onclick="setPrompt(this)">Yoga ke 5 fayde</span>
+      <span class="sample-chip" onclick="setPrompt(this)">Healthy breakfast ideas</span>
+      <span class="sample-chip" onclick="setPrompt(this)">Python coding tutorial</span>
+      <span class="sample-chip" onclick="setPrompt(this)">Travel tips for Goa</span>
+      <span class="sample-chip" onclick="setPrompt(this)">Startup success story</span>
+    </div>
+
+    <div class="options-row">
+      <div class="opt-group">
+        <label>Video style</label>
+        <select id="styleSelect">
+          <option value="educational">Educational / Informative</option>
+          <option value="motivational">Motivational</option>
+          <option value="storytelling">Storytelling</option>
+          <option value="tutorial">Tutorial / How-to</option>
+          <option value="news">News / Documentary</option>
+        </select>
+      </div>
+      <div class="opt-group">
+        <label>Duration</label>
+        <select id="durationSelect">
+          <option value="30">30 seconds (Reel/Short)</option>
+          <option value="60" selected>60 seconds (1 min)</option>
+          <option value="120">2 minutes</option>
+          <option value="300">5 minutes</option>
+        </select>
+      </div>
+      <div class="opt-group">
+        <label>Language</label>
+        <select id="langSelect">
+          <option value="Hindi">Hindi</option>
+          <option value="Hinglish">Hinglish (Hindi+English)</option>
+          <option value="English">English</option>
+          <option value="Punjabi">Punjabi</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn-main" id="generateBtn" onclick="generateVideo()">
+      <span>✨</span> Video Plan Banao
+    </button>
+  </div>
+
+  <div class="progress-section" id="progressSection">
+    <ul class="steps-list" id="stepsList"></ul>
+  </div>
+
+  <div class="result-section" id="resultSection">
+  </div>
+
+  <div class="download-section" id="downloadSection">
+    <h3>🎉 Tera Video Plan Ready Hai!</h3>
+    <p>Ab yeh plan lekar in free tools mein video banao — sab kuch neeche explain kiya hai</p>
+    <div class="btn-row">
+      <button class="btn-outline" onclick="copyAll()">📋 Sab Copy Karo</button>
+      <button class="btn-outline" onclick="downloadPlan()">💾 Plan Download Karo</button>
+      <button class="btn-success" onclick="resetForm()">🔄 Naya Video Banao</button>
+    </div>
+  </div>
+</main>
+
+<script>
+const STEPS = [
+  { id: 'script',    title: 'Script likh raha hoon',       desc: 'Tera idea padh ke detailed script bana raha hoon' },
+  { id: 'scenes',   title: 'Scenes plan kar raha hoon',    desc: 'Har scene ka visual description bana raha hoon' },
+  { id: 'voice',    title: 'Voice-over suggest kar raha hoon', desc: 'Best voice style aur tone choose kar raha hoon' },
+  { id: 'music',    title: 'Music suggest kar raha hoon',  desc: 'Background music aur sound effects plan kar raha hoon' },
+  { id: 'tools',    title: 'Free tools list kar raha hoon', desc: 'In sab cheezein banane ke liye best free tools' },
+];
+
+let fullScript = '';
+let fullScenes = [];
+let voiceText = '';
+let musicText = '';
+let toolsText = '';
+
+function setPrompt(el) {
+  document.getElementById('promptInput').value = el.textContent;
+}
+
+function showError(msg) {
+  const el = document.getElementById('errorBox');
+  el.textContent = '⚠️ ' + msg;
+  el.classList.add('visible');
+}
+
+function hideError() {
+  document.getElementById('errorBox').classList.remove('visible');
+}
+
+function renderSteps(activeId, doneIds) {
+  const list = document.getElementById('stepsList');
+  list.innerHTML = STEPS.map(s => {
+    const isDone = doneIds.includes(s.id);
+    const isActive = s.id === activeId;
+    const iconClass = isDone ? 'done' : isActive ? 'active' : 'pending';
+    const icon = isDone ? '✓' : isActive ? '⟳' : '○';
+    return `<li class="step-item">
+      <div class="step-icon ${iconClass}">${icon}</div>
+      <div class="step-text">
+        <div class="step-title">${s.title}</div>
+        <div class="step-desc ${isActive ? 'streaming' : ''}">${s.desc}</div>
+      </div>
+    </li>`;
+  }).join('');
+}
+
+async function callClaude(systemPrompt, userPrompt) {
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 1000,
+      system: systemPrompt,
+      messages: [{ role: 'user', content: userPrompt }]
+    })
+  });
+  if (!resp.ok) throw new Error('API error: ' + resp.status);
+  const data = await resp.json();
+  return data.content.map(c => c.text || '').join('');
+}
+
+async function generateVideo() {
+  const prompt = document.getElementById('promptInput').value.trim();
+  const style = document.getElementById('styleSelect').value;
+  const duration = document.getElementById('durationSelect').value;
+  const lang = document.getElementById('langSelect').value;
+
+  if (!prompt) { showError('Pehle apna video idea likhо!'); return; }
+  hideError();
+
+  const btn = document.getElementById('generateBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span>⟳</span> Ban raha hai...';
+
+  document.getElementById('progressSection').classList.add('visible');
+  document.getElementById('resultSection').classList.remove('visible');
+  document.getElementById('resultSection').innerHTML = '';
+  document.getElementById('downloadSection').classList.remove('visible');
+
+  const done = [];
+
+  try {
+    const context = `Topic: ${prompt} | Style: ${style} | Duration: ${duration} seconds | Language: ${lang}`;
+
+    renderSteps('script', done);
+    fullScript = await callClaude(
+      `Tu ek professional video scriptwriter hai. Sirf ${lang} mein jawab de. Ek engaging, natural bolne wali video script likho. Script mein hook, main content, aur call-to-action ho. Koi markdown formatting nahi, seedha script text likho.`,
+      `Yeh video ke liye ek ${duration} second ki script likho: ${context}`
+    );
+    done.push('script');
+
+    renderSteps('scenes', done);
+    const scenesRaw = await callClaude(
+      `Tu ek video director hai. Respond ONLY in valid JSON array format, nothing else. Format: [{"scene": 1, "visual": "...", "duration": "...seconds", "text_overlay": "..."}]`,
+      `Is video ke liye ${Math.ceil(parseInt(duration)/10)} scenes plan karo. Topic: ${context}. Return only JSON array.`
+    );
+    try {
+      const cleaned = scenesRaw.replace(/```json|```/g, '').trim();
+      fullScenes = JSON.parse(cleaned);
+    } catch { fullScenes = [{ scene: 1, visual: 'Opening shot with main topic visuals', duration: duration + ' seconds', text_overlay: prompt }]; }
+    done.push('scenes');
+
+    renderSteps('voice', done);
+    voiceText = await callClaude(
+      `Tu ek audio producer hai. ${lang} mein chhota jawab de. Voice-over recommendations do.`,
+      `Is video ke liye best voice style kya hoga? Topic: ${context}. Voice tone, pace, aur style suggest karo. 3-4 lines mein.`
+    );
+    done.push('voice');
+
+    renderSteps('music', done);
+    musicText = await callClaude(
+      `Tu ek music supervisor hai. ${lang} mein jawab de.`,
+      `Is video ke liye background music kya suitable hoga? Topic: ${context}. Genre, mood, aur specific suggestions do. 3-4 lines mein.`
+    );
+    done.push('music');
+
+    renderSteps('tools', done);
+    toolsText = await callClaude(
+      `Tu ek free tools expert hai. Hindi ya Hinglish mein jawab de.`,
+      `Is video plan ko actually banane ke liye kon se FREE tools use kare? Topic: ${context}. Script ke liye, visuals ke liye, voice ke liye, editing ke liye — sab ke liye best free tools batao with website names. 8-10 tools.`
+    );
+    done.push('tools');
+
+    renderSteps(null, done);
+    renderResults();
+
+  } catch (err) {
+    showError('Kuch gadbad hui: ' + err.message + '. Thodi der baad dobara try karo.');
+    document.getElementById('progressSection').classList.remove('visible');
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '<span>✨</span> Video Plan Banao';
+}
+
+function renderResults() {
+  const sec = document.getElementById('resultSection');
+  sec.innerHTML = `
+    <div class="result-card">
+      <div class="result-card-header">
+        <h3>📝 Video Script</h3>
+        <button class="copy-btn" onclick="copyText('script')">Copy</button>
+      </div>
+      <div class="result-body" id="scriptBody">${escapeHtml(fullScript)}</div>
+    </div>
+
+    <div class="result-card">
+      <div class="result-card-header">
+        <h3>🎬 Scene Breakdown</h3>
+        <button class="copy-btn" onclick="copyText('scenes')">Copy</button>
+      </div>
+      <div class="scene-grid" id="scenesBody">
+        ${fullScenes.map(s => `
+          <div class="scene-card">
+            <div class="scene-num">Scene ${s.scene}</div>
+            <div class="scene-desc">${escapeHtml(s.visual || '')}</div>
+            ${s.text_overlay ? `<div class="scene-desc" style="margin-top:4px;font-style:italic">"${escapeHtml(s.text_overlay)}"</div>` : ''}
+            <div class="scene-dur">${s.duration || ''}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="result-card">
+      <div class="result-card-header"><h3>🎙️ Voice-Over Guide</h3></div>
+      <div class="voice-block"><div class="voice-dot"></div><span>AI Voice Ready</span></div>
+      <div class="result-body" id="voiceBody">${escapeHtml(voiceText)}</div>
+    </div>
+
+    <div class="result-card">
+      <div class="result-card-header"><h3>🎵 Music Plan</h3></div>
+      <div class="result-body" id="musicBody">${escapeHtml(musicText)}</div>
+    </div>
+
+    <div class="result-card">
+      <div class="result-card-header"><h3>🛠️ Free Tools — Yahan se banao video</h3></div>
+      <div class="result-body" id="toolsBody">${escapeHtml(toolsText)}</div>
+    </div>
+  `;
+  sec.classList.add('visible');
+  document.getElementById('downloadSection').classList.add('visible');
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function copyText(which) {
+  const map = { script: fullScript, scenes: JSON.stringify(fullScenes, null, 2), voice: voiceText, music: musicText, tools: toolsText };
+  navigator.clipboard.writeText(map[which] || '').then(() => alert('Copy ho gaya!'));
+}
+
+function copyAll() {
+  const all = `=== VIDEO SCRIPT ===\n${fullScript}\n\n=== SCENES ===\n${JSON.stringify(fullScenes, null, 2)}\n\n=== VOICE GUIDE ===\n${voiceText}\n\n=== MUSIC PLAN ===\n${musicText}\n\n=== FREE TOOLS ===\n${toolsText}`;
+  navigator.clipboard.writeText(all).then(() => alert('Sab kuch copy ho gaya!'));
+}
+
+function downloadPlan() {
+  const all = `AI VIDEO PLAN\n${'='.repeat(50)}\n\nSCRIPT:\n${fullScript}\n\nSCENES:\n${JSON.stringify(fullScenes, null, 2)}\n\nVOICE:\n${voiceText}\n\nMUSIC:\n${musicText}\n\nFREE TOOLS:\n${toolsText}`;
+  const blob = new Blob([all], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'video-plan.txt';
+  a.click();
+}
+
+function resetForm() {
+  document.getElementById('promptInput').value = '';
+  document.getElementById('progressSection').classList.remove('visible');
+  document.getElementById('resultSection').classList.remove('visible');
+  document.getElementById('downloadSection').classList.remove('visible');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
